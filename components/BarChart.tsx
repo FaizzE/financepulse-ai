@@ -1,235 +1,290 @@
-'use client';
-
-import { Bar } from 'react-chartjs-2';
+"use client";
+import { Bar, Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
   CategoryScale,
   LinearScale,
   BarElement,
-  Title,
+  LineElement,
+  PointElement,
+  Filler,
   Tooltip,
   Legend,
-} from 'chart.js';
-import { useTheme } from '@/contexts/ThemeContext';
-import { useState, useEffect } from 'react';
-
-// Register Chart.js components
+  type Plugin,
+  type ScriptableContext,
+} from "chart.js";
+import { useEffect, useState } from "react";
 ChartJS.register(
   CategoryScale,
   LinearScale,
   BarElement,
-  Title,
+  LineElement,
+  PointElement,
+  Filler,
   Tooltip,
-  Legend
+  Legend,
 );
-
-// Define the type for a record
-interface Record {
-  date: string; // ISO date string
-  amount: number; // Amount spent
-  category: string; // Expense category
+interface Expense {
+  date: string;
+  amount: number;
+  category: string;
 }
-
-const BarChart = ({ records }: { records: Record[] }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  const [windowWidth, setWindowWidth] = useState(1024); // Default to desktop width
-
+const money = (value: number) =>
+  value.toLocaleString("en-US", { style: "currency", currency: "USD" });
+export default function BarChart({ records }: { records: Expense[] }) {
+  const [mode, setMode] = useState<"bars" | "trend">("bars");
+  const [reduce, setReduce] = useState(
+    () =>
+      typeof window === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   useEffect(() => {
-    // Set initial window width
-    setWindowWidth(window.innerWidth);
-
-    // Add resize listener
-    const handleResize = () => {
-      setWindowWidth(window.innerWidth);
-    };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduce(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
   }, []);
-
-  const isMobile = windowWidth < 640;
-
-  // Aggregate expenses by date
-  const aggregateByDate = (records: Record[]) => {
-    const dateMap = new Map<
-      string,
-      { total: number; categories: string[]; originalDate: string }
-    >();
-
-    records.forEach((record) => {
-      // Parse the date string properly and extract just the date part (YYYY-MM-DD)
-      const dateObj = new Date(record.date);
-      // Use UTC methods to avoid timezone issues
-      const year = dateObj.getUTCFullYear();
-      const month = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
-      const day = String(dateObj.getUTCDate()).padStart(2, '0');
-      const dateKey = `${year}-${month}-${day}`;
-      const existing = dateMap.get(dateKey);
-
-      if (existing) {
-        existing.total += record.amount;
-        if (!existing.categories.includes(record.category)) {
-          existing.categories.push(record.category);
-        }
-      } else {
-        dateMap.set(dateKey, {
-          total: record.amount,
-          categories: [record.category],
-          originalDate: record.date, // Keep original ISO date for sorting
-        });
-      }
-    });
-
-    // Convert to array and sort by date (oldest to newest)
-    return Array.from(dateMap.entries())
-      .map(([date, data]) => ({
-        date,
-        amount: data.total,
-        categories: data.categories,
-        originalDate: data.originalDate,
-      }))
-      .sort(
-        (a, b) =>
-          new Date(a.originalDate).getTime() -
-          new Date(b.originalDate).getTime()
-      );
-  };
-
-  const aggregatedData = aggregateByDate(records);
-
-  // Get color based on amount (since we're aggregating multiple categories)
-  const getAmountColor = (amount: number) => {
-    if (amount > 200)
-      return {
-        bg: isDark ? 'rgba(255, 99, 132, 0.3)' : 'rgba(255, 99, 132, 0.2)',
-        border: isDark ? 'rgba(255, 99, 132, 0.8)' : 'rgba(255, 99, 132, 1)',
-      }; // Red for high spending
-    if (amount > 100)
-      return {
-        bg: isDark ? 'rgba(255, 206, 86, 0.3)' : 'rgba(255, 206, 86, 0.2)',
-        border: isDark ? 'rgba(255, 206, 86, 0.8)' : 'rgba(255, 206, 86, 1)',
-      }; // Yellow for medium spending
-    if (amount > 50)
-      return {
-        bg: isDark ? 'rgba(54, 162, 235, 0.3)' : 'rgba(54, 162, 235, 0.2)',
-        border: isDark ? 'rgba(54, 162, 235, 0.8)' : 'rgba(54, 162, 235, 1)',
-      }; // Blue for moderate spending
-    return {
-      bg: isDark ? 'rgba(75, 192, 192, 0.3)' : 'rgba(75, 192, 192, 0.2)',
-      border: isDark ? 'rgba(75, 192, 192, 0.8)' : 'rgba(75, 192, 192, 1)',
-    }; // Green for low spending
-  };
-
-  // Prepare data for the chart
-  const data = {
-    labels: aggregatedData.map((item) => {
-      // Format date as MM/DD for better readability
-      const [, month, day] = item.date.split('-');
-      return `${month}/${day}`;
+  const groups = new Map<string, { cents: number; categories: string[] }>();
+  for (const record of records) {
+    const key = new Date(record.date).toISOString().slice(0, 10);
+    const item = groups.get(key) || { cents: 0, categories: [] };
+    item.cents += Math.round(record.amount * 100);
+    if (!item.categories.includes(record.category))
+      item.categories.push(record.category);
+    groups.set(key, item);
+  }
+  const days = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const values = days.map(([, day]) => day.cents / 100);
+  const peak = Math.max(0, ...values);
+  const peakIndex = values.indexOf(peak);
+  const total = days.reduce((sum, [, day]) => sum + day.cents, 0) / 100;
+  const labels = days.map(([date]) =>
+    new Date(date + "T12:00:00Z").toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
     }),
+  );
+  const peakLabel: Plugin<"bar"> = {
+    id: "recordedPeakLabel",
+    afterDatasetsDraw(chart) {
+      if (peakIndex < 0 || peak <= 0) return;
+      const bar = chart.getDatasetMeta(0).data[peakIndex];
+      if (!bar) return;
+      const { ctx, chartArea } = chart;
+      const label = money(peak);
+      ctx.save();
+      ctx.font = "500 12px sans-serif";
+      const width = ctx.measureText(label).width + 20;
+      const x = Math.min(
+        chartArea.right - width,
+        Math.max(chartArea.left, bar.x - width / 2),
+      );
+      const y = Math.max(0, bar.y - 35);
+      ctx.fillStyle = "#173e32";
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, 25, 6);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(bar.x - 4, y + 24);
+      ctx.lineTo(bar.x, y + 29);
+      ctx.lineTo(bar.x + 4, y + 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x + width / 2, y + 13);
+      ctx.restore();
+    },
+  };
+  const data = {
+    labels,
     datasets: [
       {
-        data: aggregatedData.map((item) => item.amount),
-        backgroundColor: aggregatedData.map(
-          (item) => getAmountColor(item.amount).bg
-        ),
-        borderColor: aggregatedData.map(
-          (item) => getAmountColor(item.amount).border
-        ),
-        borderWidth: 1,
-        borderRadius: 2, // Rounded bar edges
+        label: "Daily spending",
+        data: values,
+        backgroundColor: (context: ScriptableContext<"bar">) => {
+          const area = context.chart.chartArea;
+          if (context.dataIndex !== peakIndex || !area)
+            return context.dataIndex === peakIndex ? "#205c45" : "#adc59b";
+          const gradient = context.chart.ctx.createLinearGradient(
+            0,
+            area.top,
+            0,
+            area.bottom,
+          );
+          gradient.addColorStop(0, "#205c45");
+          gradient.addColorStop(1, "#bad2ad");
+          return gradient;
+        },
+        hoverBackgroundColor: "#164632",
+        borderRadius: { topLeft: 12, topRight: 12 },
+        borderSkipped: "bottom" as const,
+        maxBarThickness: 66,
+        categoryPercentage: 0.78,
+        barPercentage: 0.82,
       },
     ],
   };
-
+  const lineData = {
+    labels,
+    datasets: [
+      {
+        label: "Daily spending",
+        data: values,
+        borderColor: "#205c45",
+        backgroundColor: "#205c450c",
+        pointBackgroundColor: "#fff",
+        pointBorderColor: "#205c45",
+        pointBorderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        tension: 0.2,
+        fill: true,
+      },
+    ],
+  };
   const options = {
     responsive: true,
-    maintainAspectRatio: false, // Allow flexible height
+    maintainAspectRatio: false,
+    animation: reduce
+      ? (false as const)
+      : {
+          duration: 460,
+          easing: "easeOutQuart" as const,
+          delay: (context: {
+            type: string;
+            mode?: string;
+            dataIndex?: number;
+          }) =>
+            mode === "bars" &&
+            context.type === "data" &&
+            context.mode === "default"
+              ? Math.min((context.dataIndex ?? 0) * 30, 150)
+              : 0,
+        },
+    layout: { padding: { top: 33, right: 3 } },
     plugins: {
-      legend: {
-        display: false, // Remove legend
-      },
-      title: {
-        display: false, // Remove chart title
-      },
+      legend: { display: false },
       tooltip: {
-        backgroundColor: isDark
-          ? 'rgba(31, 41, 55, 0.95)'
-          : 'rgba(255, 255, 255, 0.95)',
-        titleColor: isDark ? '#f9fafb' : '#1f2937',
-        bodyColor: isDark ? '#d1d5db' : '#374151',
-        borderColor: isDark ? '#374151' : '#e5e7eb',
-        borderWidth: 1,
+        backgroundColor: "#173e32",
+        titleColor: "#fff",
+        bodyColor: "#edf4ed",
+        displayColors: false,
+        padding: 12,
         cornerRadius: 8,
         callbacks: {
-          label: function (context: { dataIndex: number }) {
-            const dataIndex = context.dataIndex;
-            const item = aggregatedData[dataIndex];
-            const categoriesText =
-              item.categories.length > 1
-                ? `Categories: ${item.categories.join(', ')}`
-                : `Category: ${item.categories[0]}`;
-            return [`Total: $${item.amount.toFixed(2)}`, categoriesText];
-          },
+          label: (context: { dataIndex: number }) => [
+            money(values[context.dataIndex]),
+            days[context.dataIndex][1].categories.join(", "),
+          ],
         },
       },
     },
     scales: {
       x: {
-        title: {
-          display: true,
-          text: 'Date',
-          font: {
-            size: isMobile ? 12 : 14,
-            weight: 'bold' as const,
-          },
-          color: isDark ? '#d1d5db' : '#2c3e50',
-        },
+        border: { display: false },
+        grid: { display: false },
         ticks: {
-          font: {
-            size: isMobile ? 10 : 12,
-          },
-          color: isDark ? '#9ca3af' : '#7f8c8d', // Gray x-axis labels
-          maxRotation: isMobile ? 45 : 0, // Rotate labels on mobile
-          minRotation: isMobile ? 45 : 0,
-        },
-        grid: {
-          display: false, // Hide x-axis grid lines
+          maxTicksLimit: 7,
+          maxRotation: 0,
+          color: "#66766a",
+          font: { size: 12 },
         },
       },
       y: {
-        title: {
-          display: true,
-          text: 'Amount ($)',
-          font: {
-            size: isMobile ? 12 : 16, // Smaller font on mobile
-            weight: 'bold' as const,
-          },
-          color: isDark ? '#d1d5db' : '#2c3e50',
-        },
+        beginAtZero: true,
+        grace: "12%",
+        border: { display: false },
+        grid: { color: "#e4ebe1", drawTicks: false },
         ticks: {
-          font: {
-            size: isMobile ? 10 : 12, // Smaller font on mobile
-          },
-          color: isDark ? '#9ca3af' : '#7f8c8d', // Gray y-axis labels
-          callback: function (value: string | number) {
-            return '$' + value; // Add dollar sign to y-axis labels
-          },
+          padding: 10,
+          maxTicksLimit: 5,
+          color: "#66766a",
+          font: { size: 12 },
+          callback: (value: string | number) => "$" + value,
         },
-        grid: {
-          color: isDark ? '#374151' : '#e0e0e0', // Dark mode grid lines
-        },
-        beginAtZero: true, // Start y-axis at zero for expenses
       },
     },
   };
-
   return (
-    <div className='relative w-full h-64 sm:h-72 md:h-80'>
-      <Bar data={data} options={options} />
-    </div>
+    <>
+      <div className="expense-chart-toolbar">
+        <div className="expense-chart-total">
+          <strong>{money(total)}</strong>
+          <span>Recorded spending</span>
+        </div>
+        <div
+          className="expense-chart-switch"
+          role="group"
+          aria-label="Chart style"
+        >
+          <button
+            aria-pressed={mode === "bars"}
+            onClick={() => setMode("bars")}
+          >
+            Bars
+          </button>
+          <button
+            aria-pressed={mode === "trend"}
+            onClick={() => setMode("trend")}
+          >
+            Trend
+          </button>
+        </div>
+      </div>
+      <div className="expense-chart-canvas">
+        {mode === "bars" ? (
+          <Bar
+            data={data}
+            options={options}
+            plugins={[peakLabel]}
+            role="img"
+            aria-label="Daily spending in US dollars. The highest recorded day is highlighted. Same figures available in chart data below."
+          />
+        ) : (
+          <Line
+            data={lineData}
+            options={options}
+            role="img"
+            aria-label="Trend across recorded expense dates in US dollars. Missing dates are not represented."
+          />
+        )}
+      </div>
+      <div className="expense-chart-footer">
+        <span className="expense-chart-legend">
+          <i />
+          {mode === "bars"
+            ? "Highest recorded day"
+            : "Totals on recorded dates"}
+        </span>
+        <details className="expense-chart-data">
+          <summary>View chart data</summary>
+          <div>
+            <table>
+              <caption className="sr-only">Daily expense totals</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Categories</th>
+                  <th scope="col">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {days.map(([date, day]) => (
+                  <tr key={date}>
+                    <td>{date}</td>
+                    <td>{day.categories.join(", ")}</td>
+                    <td>{money(day.cents / 100)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </>
   );
-};
-
-export default BarChart;
+}

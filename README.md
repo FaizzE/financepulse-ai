@@ -2,8 +2,8 @@
 
 A modern, AI-powered financial management web application built with **Next.js 16**, featuring intelligent categorization, real-time analytics, and personalized financial insights.
 
-![FinancePulse AI](https://img.shields.io/badge/16.0.7-black?style=for-the-badge&logo=next.js)
-![React](https://img.shields.io/badge/React-19.0.0-blue?style=for-the-badge&logo=react)
+![FinancePulse AI](https://img.shields.io/badge/16.4.6-black?style=for-the-badge&logo=next.js)
+![React](https://img.shields.io/badge/React-19.3.1-blue?style=for-the-badge&logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?style=for-the-badge&logo=typescript)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4.17-38B2AC?style=for-the-badge&logo=tailwind-css)
 
@@ -53,7 +53,7 @@ A modern, AI-powered financial management web application built with **Next.js 1
 
 ### AI & Authentication
 
-- **[OpenRouter](https://openrouter.ai)** - Free AI API access without credit cards
+- **[Groq](https://console.groq.com)** - Direct AI inference using the Free plan
 - **[Clerk](https://go.clerk.com/WSe7K8F)** - Complete authentication solution
 - **OpenAI Compatible API** - For intelligent expense categorization
 
@@ -65,7 +65,7 @@ A modern, AI-powered financial management web application built with **Next.js 1
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20.9+
 - npm, yarn, or pnpm
 
 ### Installation
@@ -101,8 +101,9 @@ A modern, AI-powered financial management web application built with **Next.js 1
    NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL="/"
    NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL="/"
 
-   # OpenRouter AI
-   OPENROUTER_API_KEY="your-openrouter-api-key"
+   # Groq AI (server only)
+   GROQ_API_KEY="your-groq-api-key"
+   GROQ_MODEL="openai/gpt-oss-120b"
 
    # App URL
    NEXT_PUBLIC_APP_URL="http://localhost:3000"
@@ -127,6 +128,29 @@ A modern, AI-powered financial management web application built with **Next.js 1
 
 6. **Open your browser**
    Navigate to [http://localhost:3000](http://localhost:3000)
+
+## Groq setup for a personal project
+
+1. Create an account at [Groq Console](https://console.groq.com) and remain on the **Free plan**. This project does not activate billing or fall back to another paid provider.
+2. Create a key at [API Keys](https://console.groq.com/keys). Save it in your local, git-ignored `.env`:
+
+   ```env
+   GROQ_API_KEY="your-groq-api-key"
+   GROQ_MODEL="openai/gpt-oss-120b"
+   ```
+
+3. Restart `npm run dev` after adding or changing the key. For a deployed app, set the same variables in the host's server environment and redeploy. Never use a `NEXT_PUBLIC_` prefix for the key.
+4. Sign in and test a category suggestion, AI insights, and an expanded answer. Without a key, expense tracking still works and AI insights show a setup message.
+
+The integration reuses the existing compatible SDK and calls only `api.groq.com`. Gemini and OpenRouter keys are no longer used. Strict JSON schemas and runtime checks reject missing fields, unknown categories, empty answers, and truncated responses. The model receives calculated spending totals and actual expense dates, but generated recommendations can still be mistaken.
+
+Successful responses are cached for ten minutes in each running server instance, with concurrent identical requests sharing one call. Insight and answer caches are scoped to the authenticated user and the supplied records. Adding or deleting an expense changes the cache key; restarting or scaling the server can clear the cache. Quota errors are not cached as successful insights. The Free plan still has provider rate/token limits.
+
+Run the integration regression tests with `npm test`. These use mocked provider responses and never consume API quota. A live check requires your own Groq key.
+
+### Neon connection handling
+
+For Neon connection URLs, the app supplies 15-second connection and pool timeouts when the URL does not already specify them. This gives a sleeping compute time to start; it does not bypass network failures or an inactive Neon project. Server logs retain the operation and Prisma error code without logging query arguments or inspecting third-party error stacks. Restart the dev server after connection configuration changes.
 
 ## 📊 Database Schema
 

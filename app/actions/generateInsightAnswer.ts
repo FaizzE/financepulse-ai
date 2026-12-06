@@ -1,5 +1,7 @@
 'use server';
 
+import { logServerError } from '@/lib/log-server-error';
+
 import { checkUser } from '@/lib/checkUser';
 import { db } from '@/lib/db';
 import { generateAIAnswer, ExpenseRecord } from '@/lib/ai';
@@ -34,14 +36,14 @@ export async function generateInsightAnswer(question: string): Promise<string> {
       amount: expense.amount,
       category: expense.category || 'Other',
       description: expense.text,
-      date: expense.createdAt.toISOString(),
+      date: expense.date.toISOString().slice(0, 10),
     }));
 
     // Generate AI answer
-    const answer = await generateAIAnswer(question, expenseData);
+    const answer = await generateAIAnswer(question, expenseData, user.clerkUserId);
     return answer;
   } catch (error) {
-    console.error('Error generating insight answer:', error);
+    logServerError('Error generating insight answer:', error);
     return "I'm unable to provide a detailed answer at the moment. Please try refreshing the insights or check your connection.";
   }
 }

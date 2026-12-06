@@ -1,0 +1,345 @@
+/* Motion supports navigation and feedback without changing the approved design. */
+.tracker {
+  --tracker-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Content is visible until the observer is ready. Keyboard focus reveals it too. */
+.tracker [data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 360ms var(--tracker-ease-out),
+    transform 420ms var(--tracker-ease-out);
+}
+
+.tracker[data-motion-ready="true"]
+  [data-reveal]:not(.is-revealed):not(:focus-within) {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+}
+
+.tracker [data-reveal]:focus-within {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition: none;
+}
+
+.tracker .tracker-overview-grid > [data-reveal]:nth-child(2) {
+  transition-delay: 50ms;
+}
+.tracker .tracker-overview-grid > [data-reveal]:nth-child(3) {
+  transition-delay: 100ms;
+}
+.tracker .tracker-overview-grid > [data-reveal]:nth-child(4) {
+  transition-delay: 150ms;
+}
+
+.tracker[data-motion-ready="true"] .tracker-metrics > div {
+  animation: tracker-metric-arrive 400ms var(--tracker-ease-out) both;
+}
+.tracker[data-motion-ready="true"] .tracker-metrics > div:nth-child(2) {
+  animation-delay: 45ms;
+}
+.tracker[data-motion-ready="true"] .tracker-metrics > div:nth-child(3) {
+  animation-delay: 90ms;
+}
+.tracker[data-motion-ready="true"] .tracker-metrics > div:nth-child(4) {
+  animation-delay: 135ms;
+}
+
+@keyframes tracker-metric-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tracker[data-motion-ready="true"]
+  .tracker-breakdown.is-revealed
+  .expense-allocation-segment {
+  stroke-dasharray: 1;
+  animation: tracker-arc-arrive 450ms var(--tracker-ease-out) both;
+  animation-delay: calc(var(--segment-index, 0) * 25ms);
+}
+
+@keyframes tracker-arc-arrive {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.tracker
+  :is(
+    .tracker-primary,
+    .tracker-save,
+    .tracker-refresh,
+    .tracker-export,
+    .tracker-signout,
+    .tracker-dialog-close,
+    .tracker-mobile-menu,
+    .tracker-view-transactions,
+    .tracker-insight-toggle
+  ) {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 180ms ease,
+    transform 180ms var(--tracker-ease-out);
+}
+
+.tracker
+  :is(
+    .tracker-primary,
+    .tracker-save,
+    .tracker-refresh,
+    .tracker-export,
+    .tracker-signout,
+    .tracker-dialog-close,
+    .tracker-mobile-menu
+  ):not(:disabled):active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.tracker .tracker-primary > svg,
+.tracker .tracker-profile-picture {
+  transition: transform 240ms var(--tracker-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tracker .tracker-primary:hover > svg {
+    transform: rotate(90deg);
+  }
+  .tracker .tracker-profile-trigger:hover .tracker-profile-picture {
+    transform: scale(1.035);
+  }
+}
+
+.tracker .tracker-insight-detail:not([hidden]) {
+  animation: tracker-detail-arrive 240ms var(--tracker-ease-out) both;
+}
+
+@keyframes tracker-detail-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tracker .tracker-entry-dialog[open] {
+  animation: tracker-dialog-arrive 280ms var(--tracker-ease-out) both;
+}
+.tracker .tracker-entry-dialog[open]::backdrop {
+  animation: tracker-backdrop-arrive 200ms ease-out both;
+}
+.tracker .tracker-entry-dialog[data-closing="true"] {
+  animation: tracker-dialog-leave 160ms ease-in both;
+  pointer-events: none;
+}
+.tracker .tracker-entry-dialog[data-closing="true"]::backdrop {
+  animation: tracker-backdrop-leave 160ms ease-in both;
+}
+
+@keyframes tracker-dialog-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes tracker-dialog-leave {
+  from {
+    opacity: var(--dialog-close-opacity, 1);
+    transform: var(--dialog-close-transform, translateY(0) scale(1));
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+}
+@keyframes tracker-backdrop-arrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tracker-backdrop-leave {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 899px) {
+  .tracker .tracker-navigation.is-open {
+    transform-origin: top right;
+    animation: tracker-menu-arrive 200ms var(--tracker-ease-out) both;
+  }
+}
+@keyframes tracker-menu-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tracker .tracker-scroll-top {
+  position: fixed;
+  right: 26px;
+  bottom: 24px;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--trk-line);
+  border-radius: 50%;
+  color: var(--trk-ink);
+  background: #fff;
+  box-shadow: 0 4px 18px #20202018;
+  animation: tracker-detail-arrive 200ms var(--tracker-ease-out) backwards;
+  transition:
+    transform 180ms var(--tracker-ease-out),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+.tracker .tracker-scroll-top > svg {
+  transform: rotate(-90deg);
+}
+.tracker .tracker-scroll-top:hover {
+  transform: translateY(-2px);
+  border-color: var(--trk-accent);
+  box-shadow: 0 6px 20px #20202020;
+}
+.tracker .tracker-scroll-top:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 599px) {
+  .tracker .tracker-scroll-top {
+    right: 18px;
+    bottom: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracker *,
+  .tracker *::before,
+  .tracker *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .tracker[data-motion-ready="true"] [data-reveal] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .tracker .tracker-entry-dialog[open],
+  .tracker .tracker-entry-dialog[data-closing="true"] {
+    opacity: 1;
+    transform: none;
+  }
+  .tracker .tracker-entry-dialog::backdrop {
+    animation: none !important;
+  }
+  .tracker .expense-allocation-segment {
+    stroke-dashoffset: 0;
+  }
+}
+
+html:has(.tracker) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 105px;
+}
+.tracker-navigation {
+  position: relative;
+}
+.tracker-navigation a {
+  position: relative;
+  z-index: 1;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
+}
+.tracker-navigation-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 0;
+  width: var(--nav-pill-width, 0px);
+  height: var(--nav-pill-height, 40px);
+  border-radius: 24px;
+  background: var(--trk-primary, #205c45);
+  opacity: 0;
+  transform: translate3d(var(--nav-pill-x, 5px), var(--nav-pill-y, 5px), 0);
+  transition:
+    transform 280ms var(--tracker-ease-out),
+    width 280ms var(--tracker-ease-out),
+    height 280ms var(--tracker-ease-out),
+    opacity 160ms ease;
+}
+.tracker-navigation[data-indicator-ready="true"] .tracker-navigation-indicator {
+  opacity: 1;
+}
+.tracker-navigation[data-indicator-ready="true"] a.is-active {
+  background: transparent;
+}
+.tracker-navigation[data-indicator-ready="true"] a.is-active:hover {
+  background: transparent;
+}
+.tracker .tracker-insight:not([data-reveal]) {
+  animation: tracker-detail-arrive 300ms var(--tracker-ease-out) both;
+}
+.tracker .tracker-insight:nth-child(2) {
+  animation-delay: 40ms;
+}
+.tracker .tracker-insight:nth-child(3) {
+  animation-delay: 80ms;
+}
+.tracker .tracker-insight:nth-child(4) {
+  animation-delay: 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.tracker) {
+    scroll-behavior: auto;
+  }
+  .tracker-navigation-indicator {
+    transition: none;
+  }
+}
+
+.tracker[data-motion-ready="true"]
+  .tracker-overview-grid
+  > .is-revealed:not([data-reveal]) {
+  animation: tracker-detail-arrive 360ms var(--tracker-ease-out) both;
+}
+.tracker[data-motion-ready="true"]
+  .tracker-overview-grid
+  > .is-revealed:not([data-reveal]):nth-child(2) {
+  animation-delay: 60ms;
+}

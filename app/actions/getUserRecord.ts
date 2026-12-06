@@ -1,4 +1,6 @@
 'use server';
+
+import { logServerError } from '@/lib/log-server-error';
 import { db } from '@/lib/db';
 import { auth } from '@clerk/nextjs/server';
 
@@ -27,7 +29,7 @@ async function getUserRecord(): Promise<{
 
     return { record, daysWithRecords };
   } catch (error) {
-    console.error('Error fetching user record:', error); // Log the error
+    logServerError('Error fetching user record:', error); // Log the error
     return { error: 'Database error' };
   }
 }

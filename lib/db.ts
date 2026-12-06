@@ -1,11 +1,18 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from "@prisma/client";
+import { databaseUrlWithTimeouts } from "./database-config";
 
 declare global {
   var prisma: PrismaClient | undefined;
 }
 
-export const db = globalThis.prisma || new PrismaClient();
+const databaseUrl = databaseUrlWithTimeouts(process.env.DATABASE_URL);
 
-if (process.env.NODE_ENV !== 'production') {
+export const db =
+  globalThis.prisma ||
+  new PrismaClient(
+    databaseUrl ? { datasources: { db: { url: databaseUrl } } } : undefined,
+  );
+
+if (process.env.NODE_ENV !== "production") {
   globalThis.prisma = db;
 }

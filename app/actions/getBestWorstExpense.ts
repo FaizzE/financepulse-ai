@@ -1,4 +1,6 @@
 'use server';
+
+import { logServerError } from '@/lib/log-server-error';
 import { db } from '@/lib/db';
 import { auth } from '@clerk/nextjs/server';
 
@@ -32,7 +34,7 @@ async function getBestWorstExpense(): Promise<{
 
     return { bestExpense, worstExpense };
   } catch (error) {
-    console.error('Error fetching expense amounts:', error); // Log the error
+    logServerError('Error fetching expense amounts:', error); // Log the error
     return { error: 'Database error' };
   }
 }

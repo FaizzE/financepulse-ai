@@ -1,4 +1,6 @@
 'use server';
+
+import { logServerError } from '@/lib/log-server-error';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
@@ -48,7 +50,7 @@ async function addExpenseRecord(formData: FormData): Promise<RecordResult> {
     );
     date = dateObj.toISOString();
   } catch (error) {
-    console.error('Invalid date format:', error); // Log the error
+    logServerError('Invalid date format:', error); // Log the error
     return { error: 'Invalid date format' };
   }
 
@@ -83,7 +85,7 @@ async function addExpenseRecord(formData: FormData): Promise<RecordResult> {
 
     return { data: recordData };
   } catch (error) {
-    console.error('Error adding expense record:', error); // Log the error
+    logServerError('Error adding expense record:', error); // Log the error
     return {
       error: 'An unexpected error occurred while adding the expense record.',
     };
